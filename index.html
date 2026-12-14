@@ -55,7 +55,7 @@ body{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;background:var(
 .card-title{font-size:15px;font-weight:500}
 .card-sub{font-size:12px;color:var(--g600);margin-top:3px}
 .grid-wrap{overflow-x:auto}
-.bgrid{display:grid;grid-template-columns:110px repeat(5,1fr);min-width:560px}
+.bgrid{display:grid;grid-template-columns:110px repeat(var(--ndays,5),1fr);min-width:560px}
 .corner{background:var(--g50);border-right:1px solid var(--g200);border-bottom:1px solid var(--g200)}
 .day-h{padding:12px 8px;text-align:center;border-right:1px solid var(--g200);border-bottom:1px solid var(--g200);background:var(--g50)}
 .day-h:last-child{border-right:none}
@@ -330,6 +330,17 @@ var CFG = {
         {lbl:'週四', d:'9/3',  k:'2026-09-03'},  // ← 改這裡
         {lbl:'週五', d:'9/4',  k:'2026-09-04'}   // ← 改這裡
       ]
+    },
+    {
+      label: '12 月',
+      range: '12/28 - 12/31',
+      table: 'massage_dec2026',
+      days: [
+        {lbl:'週一', d:'12/28', k:'2026-12-28'},
+        {lbl:'週二', d:'12/29', k:'2026-12-29'},
+        {lbl:'週三', d:'12/30', k:'2026-12-30'},
+        {lbl:'週四', d:'12/31', k:'2026-12-31'}
+      ]
     }
   ]
 };
@@ -412,7 +423,7 @@ function renderTabs() {
   CFG.WEEKS.forEach(function(w, i) {
     var tab = mk('div', 'month-tab' + (i === curIdx ? ' active' : ''));
     var cnt = allMonthBk[w.table] || 0;
-    var max = CFG.SLOTS.length * 5 * CFG.MAX;
+    var max = CFG.SLOTS.length * w.days.length * CFG.MAX;
     tab.innerHTML = '<span class="tab-month">' + w.label + '</span>'
       + '<span class="tab-range">' + w.range + '</span>'
       + '<span class="tab-badge">' + cnt + ' / ' + max + ' 人</span>';
@@ -437,6 +448,7 @@ function renderGrid() {
   document.getElementById('grid-title').textContent = '2026 年 ' + w.label + '　' + w.range;
   var g = document.getElementById('bgrid');
   g.innerHTML = '';
+  g.style.setProperty('--ndays', w.days.length);
   var closed = closedCache[getClosedKey()] || {};
   var monthClosed = closed.global;
 
@@ -884,6 +896,20 @@ init();
 =================================================================
 ★ 新增「關閉單日／時段／整期」共用設定表 — 請在 Supabase SQL Editor 執行一次：
 （此表與月份無關，只需建立一次，所有月份共用）
+
+★ 12 月資料表（12/28-12/31）— 請在 Supabase SQL Editor 執行：
+
+create table if not exists massage_dec2026 (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null,
+  emp_id     text,
+  slot       text not null,
+  date_key   text not null,
+  pw_hash    text,
+  created_at timestamptz default now()
+);
+alter table massage_dec2026 enable row level security;
+create policy "allow all" on massage_dec2026 for all using (true) with check (true);
 
 create table if not exists massage_settings (
   month_table text primary key,
